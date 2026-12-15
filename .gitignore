@@ -1,0 +1,7 @@
+models/
+golden/.venv/
+golden/*.safetensors
+
+# Added by cargo
+
+/target
