@@ -8,6 +8,8 @@ config = GPT2Config.from_pretrained("../models/gpt2/config.json")
 # print(config)
 
 model = GPT2LMHeadModel.from_pretrained("../models/gpt2", config=config)
-print(model)
+# print(model)
+
+
 
 
