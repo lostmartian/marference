@@ -1,5 +1,6 @@
+use safetensors::SafeTensors;
 use serde_json::Value;
-use std::fs::read_to_string;
+use std::fs::{read, read_to_string};
 
 #[derive(Debug)]
 struct Config {
@@ -40,9 +41,50 @@ fn load_from_config(path: &str) -> Config {
     }
 }
 
+fn read_weights_file(path: &str) -> Vec<u8> {
+    read(path).expect("Unable to read weights file")
+}
+
+fn inspect_weights(bytes: &[u8]) {
+    let tensors = SafeTensors::deserialize(bytes).expect("Unable to deserialize tensors");
+    println!("Number of tensors {}", tensors.len());
+
+    let mut names = tensors.names();
+    names.sort();
+
+    // for name in &names { // list gets consumed ownership rule 1
+    //     println!("{}", name);
+    // }
+
+    let mut total_parameters: usize = 0;
+
+    for name in names {
+        let view = tensors.tensor(name).expect("tensor is missing");
+        let shape = view.shape();
+
+        let count: usize = shape.iter().product();
+
+        println!("{:<28} {:?} {:?}", name, view.dtype(), shape);
+
+        // skip causal masks
+        if name.ends_with(".attn.bias") {
+            continue;
+        }
+
+        total_parameters += count;
+    }
+
+    println!("Total parameters: {}", total_parameters);
+}
+
 fn main() {
     let cfg_file_path = "models/gpt2/config.json";
-    let cfg = load_from_config(cfg_file_path);
+    let _cfg = load_from_config(cfg_file_path);
 
-    println!("{:?}", cfg);
+    // println!("{:?}", cfg);
+
+    let weights_file_path = "models/gpt2/model.safetensors";
+    let weights_bytes = read_weights_file(weights_file_path);
+
+    inspect_weights(&weights_bytes);
 }
