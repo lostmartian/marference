@@ -76,6 +76,23 @@ fn inspect_weights(bytes: &[u8]) {
 
     println!("Total parameters: {}", total_parameters);
 }
+fn bytes_to_f32(bytes: &[u8]) -> Vec<f32> {
+    let mut values = Vec::with_capacity(bytes.len() / 4);
+
+    for chunk in bytes.chunks_exact(4) {
+        let four: [u8; 4] = chunk.try_into().expect("chunk not of size 4");
+        values.push(f32::from_le_bytes(four));
+    }
+    values
+}
+
+fn load_tensors(tensors: &SafeTensors, name: &str) -> (Vec<f32>, Vec<usize>) {
+    let view = tensors.tensor(name).expect("tensor is missing");
+    let values = bytes_to_f32(view.data());
+    let shape = view.shape().to_vec();
+
+    (values, shape)
+}
 
 fn main() {
     let cfg_file_path = "models/gpt2/config.json";
@@ -86,5 +103,16 @@ fn main() {
     let weights_file_path = "models/gpt2/model.safetensors";
     let weights_bytes = read_weights_file(weights_file_path);
 
-    inspect_weights(&weights_bytes);
+    // inspect_weights(&weights_bytes);
+
+    let tensors = SafeTensors::deserialize(&weights_bytes).expect("Unable to deserialize tensors");
+
+    let (wte, shape) = load_tensors(&tensors, "wte.weight");
+    println!("wte shape: {:?}, number of values: {}", shape, wte.len());
+    println!("first value: {}", wte[0]);
+
+    let n_embd = shape[1];
+    let row = 15496;
+    let start = row * n_embd;
+    println!("row {} starts with: {:?}", row, &wte[start..start + 5]);
 }
