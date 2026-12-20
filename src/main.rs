@@ -103,7 +103,7 @@ fn main() {
     let weights_file_path = "models/gpt2/model.safetensors";
     let weights_bytes = read_weights_file(weights_file_path);
 
-    // inspect_weights(&weights_bytes);
+    inspect_weights(&weights_bytes);
 
     let tensors = SafeTensors::deserialize(&weights_bytes).expect("Unable to deserialize tensors");
 
