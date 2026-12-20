@@ -1,6 +1,7 @@
 use safetensors::SafeTensors;
 use serde_json::Value;
 use std::fs::{read, read_to_string};
+use tokenizers::Tokenizer;
 
 #[derive(Debug)]
 struct Config {
@@ -94,6 +95,17 @@ fn load_tensors(tensors: &SafeTensors, name: &str) -> (Vec<f32>, Vec<usize>) {
     (values, shape)
 }
 
+fn load_tokenizer(path: &str) -> Tokenizer {
+    Tokenizer::from_file(path).expect("unable to load tokenizer file")
+}
+
+fn encode(text: &str, tokenizer: &Tokenizer) -> Vec<u32> {
+    let encoding = tokenizer
+        .encode(text, false)
+        .expect("unable to encode text");
+    encoding.get_ids().to_vec()
+}
+
 fn main() {
     let cfg_file_path = "models/gpt2/config.json";
     let _cfg = load_from_config(cfg_file_path);
@@ -111,8 +123,16 @@ fn main() {
     println!("wte shape: {:?}, number of values: {}", shape, wte.len());
     println!("first value: {}", wte[0]);
 
-    let n_embd = shape[1];
-    let row = 15496;
-    let start = row * n_embd;
-    println!("row {} starts with: {:?}", row, &wte[start..start + 5]);
+    // let n_embd = shape[1];
+    // let row = 15496;
+    // let start = row * n_embd;
+    // println!("row {} starts with: {:?}", row, &wte[start..start + 5]);
+
+    let tokenizer = load_tokenizer("models/gpt2/tokenizer.json");
+    let prompts = ["How are you?", "What's up", "I am happy"];
+
+    for prompt in prompts {
+        let ids = encode(prompt, &tokenizer);
+        println!("{} -> {:?}", prompt, ids);
+    }
 }
